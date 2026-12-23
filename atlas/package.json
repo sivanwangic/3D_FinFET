@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "../modeling/build finfet && ../modeling/build routing && ../modeling/build stdcell && ../modeling/build chip && ../modeling/build prflow && node build.mjs",
-    "test": "node fill.test.mjs && node test.mjs"
+    "test": "node fill.test.mjs && node test.mjs && node lab.test.mjs"
   },
   "dependencies": {
     "three": "0.188.0"

@@ -186,3 +186,26 @@ lessons.push({
   ],
   ref:tutorial,source:'OpenROAD · 物理实现各阶段'
 })
+
+import {labSteps} from './experiment.js'
+const layer=(id,title,en,color,from,text,hint,until=8)=>({
+  ...part(id,title,en,color,[0,0,0],[0,0,0],text,hint),from,until
+})
+lessons.push({
+  ...backend,id:'openroad',name:'OpenROAD',title:'流水线物理实现',short:'后端实验',camera:[.16,1.18],steps:labSteps,
+  parts:[
+    layer('die','布局行','Rows','#395476',0,'核心区从 (1.90, 1.40) µm 开始，包含 23 行，每行 201 个 site。行宽为 38.19 µm。','点击空白处读取行号与朝向。'),
+    layer('ports','端口','Ports','#eaae38',0,'芯片边缘有 16 个输入位、16 个输出位、时钟 clk 和使能 en。这里显示的是模块端口，未放置封装焊盘。','端口按中心坐标放大显示。'),
+    layer('power','供电网络','PDN','#ec575a',0,'VDD 与 VSS 分别用红、蓝表示。M1 轨沿行边界通过通孔阵列与 M4 纵条相连，M5 横条连接同网纵条。','选择供电网，开启分解视图检查跨层关系。'),
+    layer('vias','通孔','Vias','#c69356',0,'立柱表示 DEF 中的换层位置。供电网的多切孔阵列合并显示为一根立柱。','点击通孔可以读取起始层、目标层和网络。'),
+    layer('logic','组合逻辑','XOR / MUX','#0caa9d',1,'每位先做异或，再通过使能控制的选择器决定更新或保留原值。浅青色为 XOR，深青色为 MUX。','放大并点击实例可读取坐标和单元宽度。'),
+    layer('ff','触发器','DFF_X1','#936eea',1,'4 级流水线，每级 16 位。每个触发器占 17 个 site，保存该位结果。','所有 64 个时钟输入由同一时钟树驱动。'),
+    layer('clkbuf','时钟单元','CTS','#fa9b19',3,'9 个 CLKBUF_X3 组成两级缓冲结构。另有 7 个负载单元，它们是 CTS 平衡分支负载所插入的反相器。','时钟负载单元与行内 Filler、金属 Dummy 功能不同。'),
+    layer('clktree','时钟网络','Clock','#f5ad21',3,'CTS 阶段连线表示连接关系。Route 之后可按实际布线层追踪同一个时钟网络。','打开 clknet_0_clk 可查看根缓冲器输出。'),
+    layer('guide','布线导引','Guide','#36a0da',4,'全局布线导引记录了详细布线可以优先使用的矩形区域和金属层。','开启分解视图查看不同高度的导引。',4),
+    layer('signal','信号走线','Nets','#e54368',5,'几何来自详细布线 DEF。M2 以纵向为主，M3 以横向为主。选定单个网络时只展示该网及其通孔。','关键路径模式会同时显示所选路径网络的扇出支路。'),
+    layer('fillcell','填充单元','Filler','#548cf2',6,'X2、X4、X8、X16、X32 这五个型号在本版 LEF 中分别占 1、4、8、16、32 个 site。请按 SIZE 核对宽度。实例坐标和方向来自 filler_placement 后的 DEF。','单元层模式显示所有已插入的填充单元。'),
+    layer('floating','金属填充','M4 Fill','#adc535',7,'浮空金属没有网络连接。当前仅对 M4 执行教学填充规则，真实工艺必须读取各层独立的制造约束。','切换到密度窗口，比较不同区域的覆盖率。',7)
+  ],
+  ref:tutorial,source:'OpenROAD · 流程参考'
+})

@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
+import {physical} from './physical.js'
 import {addFlow} from './flow.js'
 const data = MODEL_DATA
 const vec=([x,y,z])=>new T.Vector3(x,z,-y)
@@ -73,9 +74,10 @@ export async function setup(select){
   function setLesson(next){
     if(group)scene.remove(group)
     lesson=next
+    if(next.id==='openroad')models.openroad??=physical(next.parts)
     ;({group,meshes}=models[next.id])
     scene.add(group)
-    if(next.steps)models[next.id].updateFlow??=addFlow(group,meshes)
+    if(next.id==="prflow")models[next.id].updateFlow??=addFlow(group,meshes)
     updateFlow=models[next.id].updateFlow
     step=phase=0
     flow.children.forEach(m=>{m.geometry.dispose();m.material.dispose()})
@@ -105,6 +107,17 @@ export async function setup(select){
     reset()
     setSelected(next.parts[0].id)
   }
+  function setLab(i,mode,windowId,before){
+    models.openroad.build(i,mode,windowId,before)
+    for(const p of parts){
+      const rep=p.mesh.children[0]?.userData.items
+      if(!rep)continue
+      const item=rep[Math.floor(rep.length/2)]
+      p.pos.set(item.x,item.height,item.y)
+    }
+    step=phase=i
+    dirty=true
+  }
   function setStep(i,compare=false){
     // Scrubbing starts at the previous milestone. Comparisons preserve the camera.
     if(compare||i===0||Math.abs(i-phase)>1){
@@ -129,7 +142,7 @@ export async function setup(select){
   }
   function view(i){
     ;[azimuth,elevation]=[lesson.camera||[.64,.56],[0,Math.PI/2-.0001],[0,0],[Math.PI/2,0]][i]
-    zoom=1
+    zoom=lesson.id==='openroad'?1.12:1
     spin(false)
     $('#view span').textContent=$('#choices').children[i].textContent
     dirty=true
@@ -139,7 +152,7 @@ export async function setup(select){
   function reset(){
     view(0)
     explode(false)
-    showLabels(true)
+    showLabels(lesson.id!=='openroad')
   }
   function showLabels(value){
     labels=value
@@ -229,6 +242,15 @@ export async function setup(select){
     shadow.position.y=lesson.id==='finfet'?-36-30*k:lesson.camera?-14-18*k:-26-24*k
     shadow.visible=elevation>.08
     for(const p of parts){
+      if(lesson.id==='openroad'){
+        p.tag.hidden=!p.mesh.children.length
+        for(const m of p.mesh.children){
+          m.position.y=m.userData.layer*8*k
+          m.material.emissive.set(p.id===selected?0x3a3723:0)
+        }
+        if(!p.tag.hidden)p.pos.y=p.mesh.children[0].userData.items[Math.floor(p.mesh.children[0].count/2)].height+p.mesh.children[0].position.y
+        continue
+      }
       const hide=demo&&((lesson.id==='stdcell'&&p.id==='access')||
         (lesson.id==='chip'&&['power','ground'].includes(p.id)))
       const ready=p.from===undefined||phase>p.from-1
@@ -269,7 +291,7 @@ export async function setup(select){
     ray.setFromCamera(new T.Vector2(2*(e.clientX-rect.left)/w-1,1-2*(e.clientY-rect.top)/h),camera)
     const hits=ray.intersectObjects(Object.values(meshes).filter(m=>m.visible)).filter(h=>h.object.visible)
     const hit=hits.find(a=>a.object.name!=='ild')||hits[0]
-    if(hit)select(hit.object.userData.part)
+    if(hit)select(hit.object.userData.part,hit.object.userData.items?.[hit.instanceId]?.text)
   }
   canvas.onpointerdown=e=>{
     spin(false)
@@ -303,5 +325,5 @@ export async function setup(select){
   $('#explode').onclick=()=>{if(demo)select(lesson.parts[0].id);explode(!exploded)}
   $('#reset').onclick=reset
   Array.from($('#choices').children).forEach((b,i)=>b.onclick=()=>view(i))
-  return {setLesson,setSelected,setDemo,setStep}
+  return {setLesson,setSelected,setDemo,setStep,setLab}
 }

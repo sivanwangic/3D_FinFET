@@ -105,15 +105,15 @@ dialog small{display:block;color:var(--sub)}
 #steps button span{font-weight:700;font-family:Arial,sans-serif;font-size:15px}
 #steps button[aria-pressed=true],#steps button:hover{background:var(--tint);color:var(--blue)}
 #play{background:#245eea;color:white;min-width:102px}
-#timeline:not([hidden])+.workspace #viewer{height:calc(100dvh - 260px);min-height:530px}
-#timeline:not([hidden])+.workspace{min-height:0}
+#timeline:not([hidden])~.workspace #viewer{height:calc(100dvh - 260px);min-height:530px}
+#timeline:not([hidden])~.workspace{min-height:0}
 .stage-count{color:var(--blue);font-size:14px;font-weight:600;margin:8px 0}
 @media(max-width:1080px){
 .headline{flex-wrap:wrap}#topics:not(:empty){order:3;width:100%;justify-content:center}
 #topics button{flex:1}
 }
 @media(max-width:900px){
-#timeline:not([hidden])+.workspace #viewer{height:clamp(410px,64vw,600px);min-height:0}
+#timeline:not([hidden])~.workspace #viewer{height:clamp(410px,64vw,600px);min-height:0}
 #steps button small{display:none}
 }
 @media(max-width:620px){
@@ -131,3 +131,38 @@ dialog small{display:block;color:var(--sub)}
   #steps button{padding-block:5px}
   #play{min-width:68px}
 }
+#timeline.experiment #steps button small{display:none}
+#timeline.experiment #steps button{padding:8px 4px}
+#labbar{display:flex;align-items:center;gap:15px;margin:0 3px 14px;font-size:14px;flex-wrap:wrap}
+#labbar b{color:var(--blue)}
+#labbar select{border-radius:7px;padding:6px 10px;border:1px solid var(--line);background:var(--paper);color:var(--text);max-width:200px}
+#reading{font:14px/1.5 ui-monospace,monospace;color:var(--sub);overflow-wrap:anywhere}
+#timeline.experiment~.workspace #viewer{height:calc(100dvh - 310px)}
+#timeline.experiment~.workspace article{padding:12px 19px}
+.disclaimer{font-size:13px;color:var(--sub)}
+.fill-hist,.windows{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:10px 0}
+.fill-hist button,.windows button{display:block;position:relative;font-size:14px;padding:5px 0;background:var(--soft);border-radius:6px}
+.fill-hist span{display:block;font-size:12px;padding-bottom:4px}
+.fill-hist i{position:absolute;bottom:0;left:0;height:3px;background:var(--blue)}
+.windows{grid-template-columns:repeat(4,1fr)}
+.windows button{background:color-mix(in srgb,#62b7fb var(--level),var(--paper))}
+.fill-hist button[aria-pressed=true],.windows button[aria-pressed=true]{outline:2px solid var(--blue);color:var(--text)}
+.equation{padding:10px 14px;border-left:3px solid var(--blue);background:var(--soft);font-size:14px}
+@media(max-width:1100px){
+  #timeline.experiment #steps{display:grid;grid-template-columns:repeat(3,1fr)}
+  #timeline.experiment #steps button{padding:4px}
+  #labbar{gap:6px;font-size:13px}
+  #timeline.experiment~.workspace #viewer{height:clamp(410px,64vw,600px)}
+}
+@media(max-width:620px){
+  #timeline.experiment #steps button span{font-size:12px}
+  #labbar select{max-width:150px}
+  #labbar b{display:none}
+  #reading{font-size:12px;width:100%}
+}
+#report{color:var(--blue);padding:5px 10px;margin:10px 0}
+.lab-link{display:block;font-weight:600;margin:10px 0}
+dialog:has(pre){width:min(92%,820px);max-height:84dvh}
+dialog:has(pre)>div{position:sticky;top:-22px;background:var(--paper);padding:10px 0}
+dialog pre{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.6 ui-monospace,monospace;background:var(--soft);padding:14px;border-radius:9px}
+@media(max-width:380px){#topics{display:grid;grid-template-columns:repeat(3,1fr)}}
