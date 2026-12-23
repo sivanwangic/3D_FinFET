@@ -1,0 +1,39 @@
+# 芯图谱 · 半导体三维课堂
+
+双击根目录的 `index.html` 即可离线学习。页面内嵌 Three.js 和 GLB，使用支持 WebGL 2 的浏览器。只有主动打开参考资料时才需要访问外部网站。
+
+- **FinFET** 展示三条硅鳍、栅极、栅介质、源漏、隔离与衬底。切到「工作原理」模拟提高栅压，观察电子运动方向。
+- **金属层与通孔互连** 展示两条 M1 走线与 M2 交叉的情形。切换到俯视图，再旋转到正视图，检查哪一处交叉有通孔。
+
+模型仅用于讲解几何关系和定性原理。示意尺寸不对应具体工艺，动画未进行电学仿真。教学参考包括 [Intel 三栅晶体管技术介绍](https://download.intel.com/newsroom/kits/22nm/pdfs/22nm-Details_Presentation.pdf) 和 [SKY130 互连规则示例](https://skywater-pdk.readthedocs.io/en/main/rules/summary.html)。
+
+## 从源文件构建
+
+使用原生 Sculta 0.4.7、Node.js 和 npm。在项目根目录运行以下命令。
+
+```sh
+cd atlas
+npm ci
+npm run build
+```
+
+构建时从 `modeling/*.sculta` 生成模型。仅改页面文案且已有 GLB 时，在 atlas 目录直接运行 `node build.mjs`。浏览器测试使用 `npx playwright install chromium` 和 `npm test`，也可通过环境变量 BROWSER_PATH 指定本机 Chromium 可执行文件。
+
+## 新增课程
+
+1. 在 modeling 目录新建 Sculta 模型。每个要独立点选的部件使用唯一名称，单独运行 `./modeling/build 模型名` 检查几何。
+2. 在 atlas/src/lessons.js 添加课程。课程 id 与文件名对应，部件 id 与 Sculta 节点名对应。标注锚点与分解偏移量使用建模坐标，Z 轴向上。当前展示比例按约 160 × 130 示意坐标设计。
+3. 在 atlas/src/scene.js 中按需配置演示路径、半透明材质和取景。重建后检查模型库、各视角标注和移动端排版。
+
+## 局域网部署
+
+在使用 systemd 的 Linux 主机上运行 `./deploy/install.sh <局域网IPv4地址/前缀长度> 8310`。每次发布都重新执行，服务名为 chip-atlas.service。服务读取单个 HTML 文件，只在指定地址监听，仅处理同网段请求。更新服务会替换上次部署的网页，局域网地址变更时请重新部署。
+
+```sh
+systemctl --user status chip-atlas
+systemctl --user disable --now chip-atlas
+```
+
+第一条命令查看状态。第二条仅在需要停用网站时执行。
+
+若浏览器开启了代理，请将服务所在的局域网 IP 设为直连。使用 `curl --noproxy '*' http://地址:8310/` 可核对服务是否响应。主机防火墙与无线网络的客户端隔离也会影响其他设备的访问。
