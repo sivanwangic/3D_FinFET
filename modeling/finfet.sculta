@@ -1,0 +1,11 @@
+# Schematic coordinates only. Three parallel fins. X = source to drain, Z = up.
+units("um")
+base = box(164,130,22,z0=-34) | bevel(all,1.4,segs=3) | color(0.22,0.31,0.52)
+sti = box(164,130,12,z0=-12) | bevel(all,0.8,segs=3) | color(0.65,0.8,0.95)
+rows = [(0,-36,0),(0,0,0),(0,36,0)]
+fin = box(60,12,34,z0=0,at=rows) | color(0.17,0.82,0.83)
+source = box(44,12,34,z0=0) | bevel(top_rim,1.4,segs=3) | move(-52,0,0) | array(3,(0,36,0)) | move(0,-36,0) | color(0.11,0.73,0.53)
+drain = box(44,12,34,z0=0) | bevel(top_rim,1.4,segs=3) | move(52,0,0) | array(3,(0,36,0)) | move(0,-36,0) | color(0.99,0.51,0.23)
+oxide = box(38,18,37,z0=0) | cut(box(40,12,36,z0=-2)) | array(3,(0,36,0)) | move(0,-36,0) | color(1,0.77,0.22)
+gate = box(32,116,51,z0=0) | bevel(all,1.2,segs=3)
+  | cut(box(40,18,39,z0=-2),at=rows) | color(0.14,0.38,0.95)

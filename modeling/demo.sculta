@@ -1,0 +1,24 @@
+# FinFET geometry demo only. Parameters in nm, converted to micrometres.
+units("um")
+nm = 0.001
+fin_w = 12 * nm
+fin_h = 44 * nm
+gate_l = 24 * nm
+oxide = 3 * nm
+length = 140 * nm
+width = 96 * nm
+base_h = 16 * nm
+gate_h = fin_h + oxide + 12 * nm
+
+substrate = box(length, width, base_h, z0=-base_h)
+  | mat("base", color=(0.19,0.26,0.38))
+fin = box(length, fin_w, fin_h, z0=0)
+  | mat("silicon", color=(0.10,0.65,0.75))
+# Open-bottom U section covering both sidewalls and the top of the fin
+outer_w = fin_w + 2 * oxide
+dielectric = box(gate_l, outer_w, fin_h + oxide, z0=0)
+  | cut(box(gate_l + 2 * nm, fin_w, fin_h + nm, z0=-nm))
+  | mat("oxide", color=(0.90,0.95,1))
+gate = box(gate_l, width * 0.8, gate_h, z0=0)
+  | cut(box(gate_l + 2 * nm, outer_w, fin_h + oxide + nm, z0=-nm))
+  | mat("gate", color=(0.97,0.46,0.08), metallic=0.25)

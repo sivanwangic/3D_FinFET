@@ -1,0 +1,7 @@
+# Two crossings, a via at only one crossing
+units("um")
+m1 = box(168,20,12,at=(0,-22,-18)) | bevel(all,0.9,segs=3) | color(0.1,0.44,0.9)
+other = box(168,20,12,at=(0,26,-18)) | bevel(all,0.9,segs=3) | color(0.16,0.74,0.66)
+via = box(13,13,26,at=(22,-22,1)) | bevel(vertical,0.8,segs=3) | color(0.94,0.57,0.13)
+m2 = box(22,136,12,at=(22,0,20)) | bevel(all,0.9,segs=3) | color(0.62,0.39,0.92)
+ild = box(164,128,26,z0=-12) | cut(box(13,13,28,at=(22,-22,1)) | bevel(vertical,0.8,segs=3)) | color(0.68,0.79,0.93)

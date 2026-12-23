@@ -1,0 +1,13 @@
+/sculta/
+**/node_modules/
+*.pdf
+*.PDF
+*.part
+*.env*
+*.pem
+*.key
+*.log
+/.codex/
+/.agents/
+/.aws/
+/modeling/output/

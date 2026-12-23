@@ -1,0 +1,12 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+name=${1:-demo}
+name=${name%.sculta}
+case "$name" in
+  ''|-*|*/*) echo 'Usage: ./modeling/build [model_name]' >&2; exit 2 ;;
+esac
+mkdir -p output
+sculta eval --strict --critique --scene --out "output/$name.glb" \
+  --out "output/$name.step" --render "output/$name.png" --view iso --size 1024 "$name.sculta"
+sculta inspect --unit um "output/$name.glb"

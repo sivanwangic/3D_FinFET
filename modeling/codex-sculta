@@ -1,0 +1,6 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+exec codex -c 'mcp_servers.sculta.command="sculta-mcp"' \
+  -c "mcp_servers.sculta.args=[\"--root\",\"$PWD\"]" \
+  -c "mcp_servers.sculta.cwd=\"$PWD\"" "$@"
