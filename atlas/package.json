@@ -1,0 +1,16 @@
+{
+  "name": "chip-atlas",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "../modeling/build finfet && ../modeling/build routing && node build.mjs",
+    "test": "node test.mjs"
+  },
+  "dependencies": {
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "esbuild": "0.28.2"
+  }
+}
