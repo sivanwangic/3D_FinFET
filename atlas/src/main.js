@@ -4,7 +4,7 @@ import {setup} from './scene.js'
 
 const $=s=>document.querySelector(s)
 const viewer=$('#viewer'),dialog=$('dialog')
-let lesson,stage,active,demo=false
+let lesson,stage,active,demo=false,step=0,timer=0
 document.querySelectorAll('[data-i]').forEach(e=>e.insertAdjacentHTML('afterbegin',icon(e.dataset.i)))
 const categories=[...new Set(lessons.map(l=>l.category))]
 for(const c of categories){
@@ -14,13 +14,62 @@ for(const c of categories){
   b.onclick=()=>openLesson(item)
   $('nav').append(b)
 }
+function stopTour(){
+  clearInterval(timer)
+  timer=0
+  $('#play').textContent=step===3?'重新播放':'自动播放'
+}
+function showStep(index){
+  step=index
+  stage?.setStep(step)
+  const [name,title,count,body,tip]=lesson.steps[index]
+  Array.from($('#steps').children).forEach((b,i)=>b.setAttribute('aria-pressed',i===index))
+  $('#play').textContent=timer?'暂停播放':index===3?'重新播放':'自动播放'
+  active=lesson.parts.filter(p=>(p.from||0)<=step).at(-1).id
+  tab(false)
+  stage?.setSelected(null)
+  $('article').innerHTML=`<h3>${name===title?'':name+' · '}${title}</h3><div class="stage-count">${count}</div>
+    <p>${body}</p><div class="lab"><div class="hint">${icon('bulb')}观察要点</div><p>${tip}</p>
+    <button>${index===3?'回到起点':'下一步 · '+lesson.steps[index+1][0]}</button></div>
+    <p>本演示采用预设坐标和代表性连接，未运行真实布局布线或时序分析。</p>
+    <a href="${lesson.ref}" target="_blank" rel="noopener noreferrer">${lesson.source}</a>`
+  $('.lab button').onclick=()=>{stopTour();showStep((index+1)%4)}
+}
+$('#play').onclick=()=>{
+  if(timer){stopTour();return}
+  if(step===3)showStep(0)
+  $('#play').textContent='暂停播放'
+  timer=setInterval(()=>{
+    showStep(step+1)
+    if(step===3)stopTour()
+  },4300)
+}
 function openLesson(item){
+  stopTour()
+  step=0
   lesson=item
   document.title=item.name+' '+item.title+' · 芯图谱'
   if(location.hash!=='#'+item.id)location.hash=item.id
   Array.from($('nav').children).forEach((el,i)=>el.setAttribute('aria-pressed',categories[i]===item.category))
   $('h1').innerHTML='<strong>'+item.name+'</strong>'+item.title
+  const siblings=lessons.filter(l=>l.category===item.category)
+  $('#topics').replaceChildren()
+  if(siblings.length>1)for(const l of siblings){
+    const b=document.createElement('button')
+    b.textContent=l.short||'金属互连'
+    b.setAttribute('aria-pressed',l===item)
+    b.onclick=()=>openLesson(l)
+    $('#topics').append(b)
+  }
   stage?.setLesson(item)
+  $('#timeline').hidden=!item.steps
+  $('#principle').lastChild.textContent=item.steps?'阶段讲解':'工作原理'
+  if(item.steps){
+    $('#steps').innerHTML=item.steps.map(([name,title])=>`<button><span>${name}</span><small>${title}</small></button>`).join('')
+    Array.from($('#steps').children).forEach((b,i)=>b.onclick=()=>{stopTour();showStep(i)})
+    showStep(0)
+    return
+  }
   $('article').innerHTML=`<h3>${item.intro}</h3><p>${item.body}</p><div class="lab"><p></p><button></button></div><h3>${item.more}</h3><p>${item.detail}</p><p>${item.note}</p><a target="_blank" rel="noopener noreferrer" href="${item.ref}">${item.source}</a>`
   $('.lab button').onclick=()=>setDemo(!demo)
   select(item.parts[0].id)
@@ -36,14 +85,16 @@ function tab(isParts){
   $('#principle').setAttribute('aria-pressed',!isParts)
   $('#parts').hidden=!isParts
   $('article').hidden=isParts
-  setDemo(false)
+  if(!lesson.steps)setDemo(false)
 }
 function select(id){
+  stopTour()
+  if(lesson.steps&&id&&lesson.parts.find(p=>p.id===id).from>step)return
   tab(true)
   active=id
   stage?.setSelected(id)
   $('#parts').replaceChildren()
-  lesson.parts.forEach(p=>{
+  lesson.parts.filter(p=>(p.from||0)<=step).forEach(p=>{
     const el=document.createElement('div'),chosen=id===p.id
     el.className='part'+(chosen?' active':'')
     el.innerHTML=`<button aria-expanded="${chosen}"><span class="dot" style="--color:${p.color}"></span>${p.title}<small>${p.en}</small>${icon('down')}</button>`
@@ -62,7 +113,7 @@ function popup(title,html){
   $('dialog section').innerHTML=html
   dialog.showModal()
 }
-$('#help').onclick=()=>popup('操作指南',`<p>拖动模型改变视角，使用滚轮或双指捏合缩放。点击左上角的视图菜单，可以切换到正视、俯视或侧视。</p><p>点击模型部件、标注或结构列表查看解释。旋转时标注会跟随模型，锚点始终可见，包括被遮挡的部件。</p><p>用分解视图查看内部结构。切到工作原理可运行动画演示，点击复位图标回到初始视角。</p><p>在模型库切换课程。所有模型均为教学示意，颜色用于区分部件。</p>`)
+$('#help').onclick=()=>popup('操作指南',`<p>拖动模型改变视角，使用滚轮或双指捏合缩放。点击左上角的视图菜单，可以切换到正视、俯视或侧视。</p><p>点击模型部件、标注或结构列表查看解释。旋转时标注会跟随模型，锚点始终可见，包括被遮挡的部件。</p><p>用分解视图查看内部结构。切到工作原理可运行动画演示，点击复位图标回到初始视角。</p><p>在模型库切换课程。PR Flow 可点选阶段或自动播放，点击部件时会停止自动切换阶段。所有模型均为教学示意，颜色用于区分部件。</p>`)
 $('#library').onclick=()=>{
   popup('模型库',lessons.map(l=>`<button aria-pressed="${lesson===l}"><small>${l.category}</small>${l.name} · ${l.title}</button>`).join(''))
   Array.from($('dialog section').children).forEach((b,i)=>b.onclick=()=>{dialog.close();openLesson(lessons[i])})
@@ -99,6 +150,7 @@ openLesson(current())
 setup(select).then(controller=>{
   stage=controller
   stage.setLesson(lesson)
+  if(lesson.steps)stage.setStep(step)
   stage.setSelected($('article').hidden?active:null)
   stage.setDemo(demo)
 }).catch(error=>{console.error(error);$('#error').hidden=false})

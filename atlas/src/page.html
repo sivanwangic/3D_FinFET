@@ -12,7 +12,9 @@
 <div class="tools"><button id="help" data-i="help">操作指南</button><button data-i="moon" aria-label="切换深色模式" title="切换主题" id="theme"></button></div>
 </div></header>
 <main class="wrap">
-<div class="headline"><h1></h1><button id="library" class="border" data-i="grid">模型库</button></div>
+<div class="headline"><h1></h1><div id="topics"></div><button id="library" class="border" data-i="grid">模型库</button></div>
+<section id="timeline" aria-label="物理实现阶段" hidden>
+<div id="steps"></div><button id="play"></button></section>
 <div class="workspace">
 <section id="viewer" aria-label="交互式三维模型">
 <canvas aria-label="拖动旋转，滚轮缩放，点选部件查看讲解"></canvas>

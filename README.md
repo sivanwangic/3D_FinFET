@@ -4,6 +4,9 @@
 
 - **FinFET** 展示三条硅鳍、栅极、栅介质、源漏、隔离与衬底。切到「工作原理」模拟提高栅压，观察电子运动方向。
 - **金属层与通孔互连** 展示两条 M1 走线与 M2 交叉的情形。切换到俯视图，再旋转到正视图，检查哪一处交叉有通孔。
+- **标准单元**（`#stdcell`）展示 INV_X1 的单元边界、电源轨、输入输出引脚及布线阻挡。切换外部接线可检查 Via 1 接入。
+- **小型芯片**（`#chip`）展示外围焊盘、SRAM、逻辑阵列和电源网络。可隐藏电源网格观察核心区。
+- **PR Flow**（`#prflow`）可点选或播放初始位置、Place、CTS、Route 四个状态。铜黄色线表示时钟分配，红线表示两条示例数据路径。流程讲解参考 [OpenROAD 教程](https://openroad-flow-scripts.readthedocs.io/en/latest/tutorials/FlowTutorial.html)，实际演示由预设坐标与连接驱动。
 
 模型仅用于讲解几何关系和定性原理。示意尺寸不对应具体工艺，动画未进行电学仿真。教学参考包括 [Intel 三栅晶体管技术介绍](https://download.intel.com/newsroom/kits/22nm/pdfs/22nm-Details_Presentation.pdf) 和 [SKY130 互连规则示例](https://skywater-pdk.readthedocs.io/en/main/rules/summary.html)。
 
@@ -23,7 +26,7 @@ npm run build
 
 1. 在 modeling 目录新建 Sculta 模型。每个要独立点选的部件使用唯一名称，单独运行 `./modeling/build 模型名` 检查几何。
 2. 在 atlas/src/lessons.js 添加课程。课程 id 与文件名对应，部件 id 与 Sculta 节点名对应。标注锚点与分解偏移量使用建模坐标，Z 轴向上。当前展示比例按约 160 × 130 示意坐标设计。
-3. 在 atlas/src/scene.js 中按需配置演示路径、半透明材质和取景。重建后检查模型库、各视角标注和移动端排版。
+3. 在 atlas/src/scene.js 中按需配置演示路径、半透明材质和取景。在 atlas/package.json 的 build 命令中加入新模型。PR 分步几何位于 atlas/src/flow.js。重建后检查模型库、各视角标注和移动端排版。
 
 ## 局域网部署
 

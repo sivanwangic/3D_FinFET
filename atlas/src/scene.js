@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
+import {addFlow} from './flow.js'
 const data = MODEL_DATA
 const vec=([x,y,z])=>new T.Vector3(x,z,-y)
 const clamp=T.MathUtils.clamp
@@ -34,7 +35,13 @@ export async function setup(select){
     const meshes={}
     gltf.scene.traverse(m=>{
       if(!m.isMesh)return
-      m.geometry.scale(1e6,1e6,1e6)
+      // Sculta can instance equal shapes. Bake each node transform before
+      // converting metres, so explosion offsets do not discard translations.
+      m.updateMatrix()
+      m.geometry=m.geometry.clone().applyMatrix4(m.matrix).scale(1e6,1e6,1e6)
+      m.position.set(0,0,0)
+      m.quaternion.identity()
+      m.scale.setScalar(1)
       m.material=new T.MeshStandardMaterial({roughness:.43,metalness:.05})
       m.receiveShadow=true
       m.castShadow=m.name!=='ild'
@@ -43,6 +50,7 @@ export async function setup(select){
     models[id]={group:gltf.scene,meshes}
   }))
   let lesson,group,meshes,parts,selected,auto,exploded,progress,demo,labels=true
+  let step=0,phase=0,updateFlow
   let w,h,azimuth,elevation,zoom,scale,dirty=true,previous=0
   const flow=new T.Group()
   scene.add(flow)
@@ -67,6 +75,9 @@ export async function setup(select){
     lesson=next
     ;({group,meshes}=models[next.id])
     scene.add(group)
+    if(next.steps)models[next.id].updateFlow??=addFlow(group,meshes)
+    updateFlow=models[next.id].updateFlow
+    step=phase=0
     flow.children.forEach(m=>{m.geometry.dispose();m.material.dispose()})
     flow.clear()
     if(next.id==='finfet')[-36,0,36].forEach(y=>path([[-70,y,33],[70,y,33]]))
@@ -78,14 +89,27 @@ export async function setup(select){
       tag.textContent=p.title
       tag.onclick=()=>select(p.id)
       $('#tags').append(tag)
-      const mesh=meshes[p.id]
-      mesh.material.color.set(p.color)
-      return {...p,tag,mesh,pos:vec(p.anchor),delta:vec(p.offset)}
+      const objects=[p.id,...(p.members||[])].map(id=>meshes[id])
+      const materials=[]
+      objects.forEach(obj=>obj.traverse(child=>{
+        if(!child.isMesh)return
+        child.userData.part=p.id
+        child.material.color.set(p.colors?.[child.name]||p.color)
+        materials.push(child.material)
+      }))
+      return {...p,tag,objects,materials,mesh:objects[0],pos:vec(p.anchor),delta:vec(p.offset)}
     })
+    updateFlow?.(0,parts)
     progress=0
     demo=false
     reset()
     setSelected(next.parts[0].id)
+  }
+  function setStep(i){
+    step=i
+    spin(false)
+    explode(false)
+    dirty=true
   }
   function setSelected(id){
     selected=id
@@ -98,7 +122,7 @@ export async function setup(select){
     dirty=true
   }
   function view(i){
-    ;[azimuth,elevation]=[[.64,.56],[0,Math.PI/2-.0001],[0,0],[Math.PI/2,0]][i]
+    ;[azimuth,elevation]=[lesson.camera||[.64,.56],[0,Math.PI/2-.0001],[0,0],[Math.PI/2,0]][i]
     zoom=1
     spin(false)
     $('#view span').textContent=$('#choices').children[i].textContent
@@ -130,7 +154,7 @@ export async function setup(select){
   }
   function annotate(){
     // Sort by projected position to keep labels separated while orbiting.
-    const items=parts.map(p=>{
+    const items=parts.filter(p=>!p.tag.hidden).map(p=>{
       const [x,y]=project(p.pos.clone().add(p.mesh.position))
       return {p,x,y}
     }).sort((a,b)=>a.x-b.x)
@@ -177,32 +201,45 @@ export async function setup(select){
       progress+=Math.sign(target-progress)*Math.min(Math.abs(target-progress),dt*1.8)
       dirty=true
     }
+    if(updateFlow&&phase!==step){
+      phase+=Math.sign(step-phase)*Math.min(Math.abs(step-phase),dt*.85)
+      updateFlow(phase,parts)
+      dirty=true
+    }
     if(!dirty&&!(demo&&lesson.id==="finfet"))return
     const updateOverlay=dirty
     dirty=false
     const k=progress*progress*(3-2*progress)
     const fit=Math.min((w- (w<600?96:212))/208,(h-168)/(184+62*k))
     scale=Math.max(.55,fit)*zoom
-    const center=new T.Vector3(0,lesson.id==='finfet'?6+k*9:0,0)
+    const center=new T.Vector3(0,lesson.id==='finfet'?6+k*9:lesson.camera?5+k*8:0,0)
     camera.position.set(Math.sin(azimuth)*Math.cos(elevation),Math.sin(elevation),Math.cos(azimuth)*Math.cos(elevation)).multiplyScalar(510).add(center)
     camera.lookAt(center)
     Object.assign(camera,{left:-w/(2*scale),right:w/(2*scale),top:h*.485/scale,bottom:-h*.515/scale})
     camera.updateProjectionMatrix()
     camera.updateMatrixWorld()
-    shadow.position.y=lesson.id==='finfet'?-36-30*k:-26-24*k
+    shadow.position.y=lesson.id==='finfet'?-36-30*k:lesson.camera?-14-18*k:-26-24*k
     shadow.visible=elevation>.08
     for(const p of parts){
-      p.mesh.position.copy(p.delta).multiplyScalar(k)
-      const mat=p.mesh.material
-      mat.emissive.set(p.id===selected?p.color:0)
-      mat.emissiveIntensity=.16
-      const alpha=p.id==='ild'?.19:demo&&['gate','oxide','other'].includes(p.id)?.25:1
-      if(mat.transparent!==(alpha<1)){
-        mat.transparent=alpha<1
-        mat.depthWrite=alpha===1
-        mat.needsUpdate=true
+      const hide=demo&&((lesson.id==='stdcell'&&p.id==='access')||
+        (lesson.id==='chip'&&['power','ground'].includes(p.id)))
+      const ready=p.from===undefined||phase>p.from-1
+      p.tag.hidden=hide||!ready||(p.from!==undefined&&phase<p.from&&p.id!=='buffers')
+      for(const obj of p.objects){
+        obj.visible=!hide&&ready
+        obj.position.copy(p.delta).multiplyScalar(k)
       }
-      mat.opacity=alpha
+      const alpha=p.id==='ild'?.19:demo&&['gate','oxide','other'].includes(p.id)?.25:1
+      for(const mat of p.materials){
+        mat.emissive.set(p.id===selected?mat.color:0)
+        mat.emissiveIntensity=.18
+        if(mat.transparent!==(alpha<1)){
+          mat.transparent=alpha<1
+          mat.depthWrite=alpha===1
+          mat.needsUpdate=true
+        }
+        mat.opacity=alpha
+      }
     }
     flow.visible=demo&&progress===0
     if(flow.visible)flow.children.forEach(m=>{
@@ -222,9 +259,9 @@ export async function setup(select){
   function pick(e){
     const rect=canvas.getBoundingClientRect()
     ray.setFromCamera(new T.Vector2(2*(e.clientX-rect.left)/w-1,1-2*(e.clientY-rect.top)/h),camera)
-    const hits=ray.intersectObjects(Object.values(meshes))
+    const hits=ray.intersectObjects(Object.values(meshes).filter(m=>m.visible)).filter(h=>h.object.visible)
     const hit=hits.find(a=>a.object.name!=='ild')||hits[0]
-    if(hit)select(hit.object.name)
+    if(hit)select(hit.object.userData.part)
   }
   canvas.onpointerdown=e=>{
     spin(false)
@@ -258,5 +295,5 @@ export async function setup(select){
   $('#explode').onclick=()=>{if(demo)select(lesson.parts[0].id);explode(!exploded)}
   $('#reset').onclick=reset
   Array.from($('#choices').children).forEach((b,i)=>b.onclick=()=>view(i))
-  return {setLesson,setSelected,setDemo}
+  return {setLesson,setSelected,setDemo,setStep}
 }
