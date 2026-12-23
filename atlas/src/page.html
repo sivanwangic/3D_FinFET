@@ -28,6 +28,13 @@
 <button id="view" class="border" data-i="cube" aria-expanded="false"><span>立体视图</span><i data-i="down"></i></button>
 <div id="choices" hidden><button>立体视图</button><button>俯视图</button><button>正视图</button><button>侧视图</button></div>
 </div>
+<div id="motion" role="group" aria-label="阶段动画" hidden>
+<button id="pause">暂停</button>
+<input id="seek" type="range" min="0" max="1000" value="0" aria-label="阶段进度">
+<span id="percent">0%</span>
+<select id="speed" aria-label="播放速度"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+<button id="finish" title="跳到本阶段终态">终态</button>
+</div>
 <button id="labels" aria-pressed="true">标注<span></span></button>
 <button id="full" class="border" data-i="expand" aria-label="全屏查看" title="全屏查看"></button>
 </div>

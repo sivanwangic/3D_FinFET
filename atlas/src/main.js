@@ -18,10 +18,59 @@ for(const c of categories){
 }
 let windowId=0
 const physicalLab=()=>lesson?.id==='openroad'
-function refreshLab(){
+const motion=$('#motion'),seek=$('#seek'),pause=$('#pause'),speed=$('#speed')
+const seconds=[5,5,4,6,4,7,6,6,6]
+let touring=false,running=false,position=1,hold=0
+function playStage(value){
+  running=value
+  pause.textContent=value?'暂停':position===1?'重播':'播放'
+}
+function seekStage(t){
+  position=t
+  stage?.seekLab(t)
+  seek.value=Math.round(t*1000)
+  const percent=Math.floor(t*100)+'%'
+  if($('#percent').textContent!==percent){
+    $('#percent').textContent=percent
+    seek.setAttribute('aria-valuetext',percent)
+  }
+  if(t===1)playStage(false)
+}
+function advanceLab(elapsed){
+  if(document.hidden)return
+  const dt=elapsed*Number(speed.value)
+  if(running)seekStage(Math.min(1,position+dt/seconds[step]))
+  else if(touring){
+    hold+=dt
+    if(step===lastStep())stopTour()
+    else if(hold>=2)showStep(step+1)
+  }
+}
+pause.onclick=()=>{
+  const resume=!running
+  stopTour()
+  if(resume&&position===1)seekStage(0)
+  playStage(resume)
+}
+seek.oninput=()=>{
+  const t=seek.valueAsNumber/1000
+  stopTour()
+  seekStage(t)
+  playStage(false)
+}
+$('#finish').onclick=()=>{stopTour();seekStage(1)}
+function refreshLab(snapshot=false){
   if(!physicalLab())return
   const mode=$('#filter').value,before=$('#compare')?.getAttribute('aria-pressed')==='true'
-  stage?.setLab(step,mode,windowId,before)
+  const animated=stage?.setLab(step,mode,windowId,before)
+  motion.hidden=!animated
+  hold=0
+  const start=animated&&!snapshot&&(touring||!matchMedia('(prefers-reduced-motion: reduce)').matches)
+  seekStage(start?0:1)
+  playStage(start)
+  readLab(mode,before)
+}
+function readLab(mode,before){
   const win=windows[windowId]
   const stats=netStats(mode)
   let detail='点击几何读取坐标 · XY 按 DEF 比例，层高与线端简化'
@@ -43,6 +92,8 @@ const lastStep=()=>lesson?.steps?.length-1
 function stopTour(){
   clearInterval(timer)
   timer=0
+  touring=false
+  playStage(false)
   $('#play').textContent=step===lastStep()?'重新播放':'自动播放'
 }
 function showStep(index){
@@ -53,7 +104,7 @@ function showStep(index){
   const hash='#'+lesson.id+(index?'/'+name.toLowerCase():'')
   if(location.hash!==hash)history.replaceState(null,'',hash)
   Array.from($('#steps').children).forEach((b,i)=>b.setAttribute('aria-pressed',i===index))
-  $('#play').textContent=timer?'暂停播放':index===lastStep()?'重新播放':'自动播放'
+  $('#play').textContent=timer||touring?'暂停播放':index===lastStep()?'重新播放':'自动播放'
   active=lesson.parts.filter(p=>(p.from||0)<=step&&step<=(p.until??Infinity)).at(-1).id
   tab(false)
   stage?.setSelected(null)
@@ -62,7 +113,7 @@ function showStep(index){
     <p>${body}</p>${real?labDetails(index):''}<div class="lab"><div class="hint">${icon('bulb')}观察要点</div><p>${tip}</p>
     ${compare?'<button id="compare" aria-pressed="false">对比填充前</button>':''}
     <button id="next">${index===lastStep()?'回到起点':'下一步 · '+lesson.steps[index+1][0]}</button></div>
-    <p class="disclaimer">${real?'OpenROAD v2.0-17598 · Nangate45 典型角。页面回放实际工具输出，采用自建网表与教学约束。':'本演示采用预设坐标和代表性连接，未运行真实布局布线或时序分析。'}</p>
+    <p class="disclaimer">${real?'OpenROAD v2.0-17598 · Nangate45 典型角。终态取自工具输出。GPL 起点为示意阵列，移动轨迹与显示顺序用于教学，未记录求解器迭代。':'本演示采用预设坐标和代表性连接，未运行真实布局布线或时序分析。'}</p>
     <a href="${link||lesson.ref}" target="_blank" rel="noopener noreferrer">${source||lesson.source}</a>`
   if(real){
     const report=document.createElement('button')
@@ -92,7 +143,7 @@ function showStep(index){
     const before=e.currentTarget.getAttribute('aria-pressed')==='false'
     e.currentTarget.setAttribute('aria-pressed',before)
     e.currentTarget.textContent=before?'恢复填充后':'对比填充前'
-    if(real)refreshLab()
+    if(real)refreshLab(true)
     else stage?.setStep(before?step-1:step,true)
   }
   if(!real){
@@ -105,14 +156,26 @@ function showStep(index){
   $('#next').onclick=()=>{stopTour();showStep((index+1)%lesson.steps.length)}
 }
 $('#play').onclick=()=>{
-  if(timer){stopTour();return}
+  if(timer||touring){stopTour();return}
+  if(physicalLab()){
+    touring=true
+    hold=0
+    if(step===lastStep())showStep(0)
+    else if(motion.hidden)showStep(step)
+    else{
+      if(position===1)seekStage(0)
+      playStage(true)
+    }
+    $('#play').textContent='暂停播放'
+    return
+  }
   if(step===lastStep())showStep(0)
   else if($('#compare')?.getAttribute('aria-pressed')==='true')showStep(step)
   $('#play').textContent='暂停播放'
   timer=setInterval(()=>{
     showStep(step+1)
     if(step===lastStep())stopTour()
-  },physicalLab()?8500:4300)
+  },4300)
 }
 function openLesson(item){
   stopTour()
@@ -134,7 +197,8 @@ function openLesson(item){
   stage?.setLesson(item)
   $('#timeline').hidden=!item.steps
   $('#labbar').hidden=!physicalLab()
-  $('#viewer small').textContent=physicalLab()?'DEF 回放 · 层高放大':'示意模型 · 非等比例'
+  motion.hidden=true
+  $('#viewer small').textContent=physicalLab()?'教学插值 · 层高放大':'示意模型 · 非等比例'
   $('#timeline').classList.toggle('experiment',physicalLab())
   $('#filter').replaceChildren()
   $('#principle').lastChild.textContent=item.steps?'阶段讲解':'工作原理'
@@ -166,7 +230,7 @@ function select(id,reading){
   stopTour()
   if(lesson.steps&&id&&lesson.parts.find(p=>p.id===id).from>step)return
   if($('#compare')?.getAttribute('aria-pressed')==='true')$('#compare').click()
-  if(physicalLab()&&reading)$('#reading').textContent=reading
+  if(physicalLab()&&reading)$('#reading').textContent=(position<1?'阶段终态 · ':'')+reading
   tab(true)
   active=id
   stage?.setSelected(id)
@@ -183,15 +247,16 @@ function select(id,reading){
     $('#parts').append(el)
   })
 }
-$('#principle').onclick=()=>{tab(false);stage?.setSelected(null);refreshLab()}
+$('#principle').onclick=()=>{tab(false);stage?.setSelected(null);if(physicalLab())readLab($('#filter').value,$('#compare')?.getAttribute('aria-pressed')==='true')}
 $('#structure').onclick=()=>select(active||lesson.parts[0].id)
 function popup(title,html){
+  if(physicalLab())stopTour()
   $('dialog h2').textContent=title
   $('dialog section').innerHTML=html
   dialog.showModal()
   dialog.scrollTop=0
 }
-$('#help').onclick=()=>popup('操作指南',`<p>拖动模型改变视角，使用滚轮或双指捏合缩放。点击左上角的视图菜单，可以切换到正视、俯视或侧视。</p><p>点击模型部件、标注或结构列表查看解释。旋转时标注会跟随模型，锚点始终可见，包括被遮挡的部件。</p><p>用分解视图查看内部结构。切到工作原理可运行动画演示，点击复位图标回到初始视角。</p><p>在模型库切换课程。后端实验可点选实例或走线，在模型上方读取位置与网络；点击「查看 Tcl 与工具报告」可核对各阶段数据。PR Flow 可点选阶段或自动播放，点击部件时会停止自动切换阶段。所有模型均为教学示意，颜色用于区分部件。</p>`)
+$('#help').onclick=()=>popup('操作指南',`<p>拖动模型改变视角，使用滚轮或双指捏合缩放。点击左上角的视图菜单，可以切换到正视、俯视或侧视。</p><p>点击模型部件、标注或结构列表查看解释。旋转时标注会跟随模型，锚点始终可见，包括被遮挡的部件。</p><p>用分解视图查看内部结构。切到工作原理可运行动画演示，点击复位图标回到初始视角。</p><p>在模型库切换课程。后端实验可拖动进度条、调速或跳到终态。自动播放会在每段结束后继续下一步。点选实例或走线可暂停并读取阶段终态的位置与网络。点击「查看 Tcl 与工具报告」可核对各阶段数据。PR Flow 可点选阶段或自动播放，点击部件时会停止自动切换阶段。所有模型均为教学示意，颜色用于区分部件。</p>`)
 $('#library').onclick=()=>{
   popup('模型库',lessons.map(l=>`<button aria-pressed="${lesson===l}"><small>${l.category}</small>${l.name} · ${l.title}</button>`).join(''))
   Array.from($('dialog section').children).forEach((b,i)=>b.onclick=()=>{dialog.close();openLesson(lessons[i])})
@@ -228,7 +293,7 @@ window.onhashchange=()=>{
   if(lesson!==next||next.steps&&next.steps[step][0].toLowerCase()!==(location.hash.split('/')[1]||next.steps[0][0].toLowerCase()))openLesson(next)
 }
 openLesson(current())
-setup(select).then(controller=>{
+setup(select,advanceLab).then(controller=>{
   stage=controller
   stage.setLesson(lesson)
   if(physicalLab())refreshLab()

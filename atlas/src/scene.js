@@ -9,7 +9,7 @@ const $=s=>document.querySelector(s)
 const press=(id,value)=>$(id).setAttribute('aria-pressed',value)
 const svgLine=(a,b,color,width)=>`<path d="M${a} L${b}" stroke="${color}" stroke-width="${width}" fill="none"/>`
 
-export async function setup(select){
+export async function setup(select,advanceLab){
   const canvas=$('canvas'), scene=new T.Scene(), camera=new T.OrthographicCamera(-1,1,1,-1,1,1800)
   const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true})
   renderer.setPixelRatio(Math.min(devicePixelRatio,2))
@@ -108,14 +108,12 @@ export async function setup(select){
     setSelected(next.parts[0].id)
   }
   function setLab(i,mode,windowId,before){
-    models.openroad.build(i,mode,windowId,before)
-    for(const p of parts){
-      const rep=p.mesh.children[0]?.userData.items
-      if(!rep)continue
-      const item=rep[Math.floor(rep.length/2)]
-      p.pos.set(item.x,item.height,item.y)
-    }
     step=phase=i
+    dirty=true
+    return models.openroad.build(i,mode,windowId,before)
+  }
+  function seekLab(t){
+    models.openroad.seek(t)
     dirty=true
   }
   function setStep(i,compare=false){
@@ -178,12 +176,14 @@ export async function setup(select){
       const [x,y]=project(anchor.clone().add(p.mesh.position))
       return {p,x,y}
     }).sort((a,b)=>a.x-b.x)
-    const compact=w<600, gap=Math.min(compact?48:68,(h-172)/3)
+    const compact=w<600
     const middle=Math.floor(items.length/2)
     let markup=''
     for(const side of [-1,1]){
       const list=(side<0?items.slice(0,middle):items.slice(middle)).sort((a,b)=>a.y-b.y)
-      const top=compact?86:106,bottom=h-(compact?98:122)
+      const stacked=lesson.id==='openroad'&&w<=700
+      const top=stacked?122:compact?86:106,bottom=h-(compact?98:122)
+      const gap=Math.min(compact?48:68,(bottom-top)/Math.max(1,list.length-1))
       let last=top-gap
       list.forEach(({p,x,y},i)=>{
         const tw=p.tag.offsetWidth
@@ -216,6 +216,7 @@ export async function setup(select){
     const dt=Math.min(.05,elapsed)
     previous=time
     if(!w||!h||!parts)return
+    if(lesson.id==='openroad')advanceLab(elapsed)
     if(auto){azimuth+=dt*.31;dirty=true}
     const target=exploded?1:0
     if(progress!==target){
@@ -231,24 +232,31 @@ export async function setup(select){
     const updateOverlay=dirty
     dirty=false
     const k=progress*progress*(3-2*progress)
-    const fit=Math.min((w- (w<600?96:212))/208,(h-168)/(184+62*k))
+    const stacked=lesson.id==='openroad'&&w<=700
+    const fit=Math.min((w- (w<600?96:212))/208,(h-(stacked?205:168))/(184+62*k))
     scale=Math.max(.55,fit)*zoom
     const center=new T.Vector3(0,lesson.id==='finfet'?6+k*9:lesson.camera?5+k*8:0,0)
     camera.position.set(Math.sin(azimuth)*Math.cos(elevation),Math.sin(elevation),Math.cos(azimuth)*Math.cos(elevation)).multiplyScalar(510).add(center)
     camera.lookAt(center)
-    Object.assign(camera,{left:-w/(2*scale),right:w/(2*scale),top:h*.485/scale,bottom:-h*.515/scale})
+    const centerY=h*.485+(stacked?18:0)
+    Object.assign(camera,{left:-w/(2*scale),right:w/(2*scale),top:centerY/scale,bottom:(centerY-h)/scale})
     camera.updateProjectionMatrix()
     camera.updateMatrixWorld()
     shadow.position.y=lesson.id==='finfet'?-36-30*k:lesson.camera?-14-18*k:-26-24*k
     shadow.visible=elevation>.08
     for(const p of parts){
       if(lesson.id==='openroad'){
-        p.tag.hidden=!p.mesh.children.length
+        p.tag.hidden=true
         for(const m of p.mesh.children){
           m.position.y=m.userData.layer*8*k
           m.material.emissive.set(p.id===selected?0x3a3723:0)
+          if(!p.tag.hidden)continue
+          const {items}=m.userData,mid=Math.floor(items.length/2)
+          const index=items[mid].hidden?items.findIndex(item=>!item.hidden):mid
+          if(index<0)continue
+          p.tag.hidden=false
+          p.pos.fromArray(m.instanceMatrix.array,index*16+12).add(m.position)
         }
-        if(!p.tag.hidden)p.pos.y=p.mesh.children[0].userData.items[Math.floor(p.mesh.children[0].count/2)].height+p.mesh.children[0].position.y
         continue
       }
       const hide=demo&&((lesson.id==='stdcell'&&p.id==='access')||
@@ -289,7 +297,7 @@ export async function setup(select){
   function pick(e){
     const rect=canvas.getBoundingClientRect()
     ray.setFromCamera(new T.Vector2(2*(e.clientX-rect.left)/w-1,1-2*(e.clientY-rect.top)/h),camera)
-    const hits=ray.intersectObjects(Object.values(meshes).filter(m=>m.visible)).filter(h=>h.object.visible)
+    const hits=ray.intersectObjects(Object.values(meshes).filter(m=>m.visible)).filter(h=>h.object.visible&&!h.object.userData.items?.[h.instanceId]?.hidden)
     const hit=hits.find(a=>a.object.name!=='ild')||hits[0]
     if(hit)select(hit.object.userData.part,hit.object.userData.items?.[hit.instanceId]?.text)
   }
@@ -325,5 +333,5 @@ export async function setup(select){
   $('#explode').onclick=()=>{if(demo)select(lesson.parts[0].id);explode(!exploded)}
   $('#reset').onclick=reset
   Array.from($('#choices').children).forEach((b,i)=>b.onclick=()=>view(i))
-  return {setLesson,setSelected,setDemo,setStep,setLab}
+  return {setLesson,setSelected,setDemo,setStep,setLab,seekLab}
 }
