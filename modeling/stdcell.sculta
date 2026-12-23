@@ -1,0 +1,11 @@
+# Abstract single-height inverter. 8 site pitches. Coordinates are illustrative.
+units("um")
+boundary = box(144,108,9,z0=-10) | bevel(all,1,segs=2)
+sites = box(17.2,107,1,at=(-63,0,-0.5)) | array(8,(18,0,0))
+vdd = box(144,10,5,at=(0,54,6)) | bevel(all,0.65,segs=2)
+vss = box(144,10,5,at=(0,-54,6)) | bevel(all,0.65,segs=2)
+pinA = box(16,46,5,at=(-36,0,6)) | bevel(all,0.7,segs=2)
+pinY = box(16,66,5,at=(36,0,6)) | bevel(all,0.7,segs=2)
+obs = box(12,54,5,at=[(-8,9,6),(10,-9,6),(-57,0,6),(57,0,6)]) | bevel(all,0.65,segs=2)
+access = box(9,9,8,at=(-36,-14,12.5)) | bevel(vertical,0.6,segs=2)
+track = box(13,60,5,at=(-36,-39,19)) | bevel(all,0.6,segs=2)
