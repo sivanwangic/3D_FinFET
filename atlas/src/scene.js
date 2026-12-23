@@ -105,8 +105,14 @@ export async function setup(select){
     reset()
     setSelected(next.parts[0].id)
   }
-  function setStep(i){
+  function setStep(i,compare=false){
+    // Scrubbing starts at the previous milestone. Comparisons preserve the camera.
+    if(compare||i===0||Math.abs(i-phase)>1){
+      phase=compare?i:Math.max(0,i-1)
+      updateFlow(phase,parts)
+    }
     step=i
+    if(compare){dirty=true;return}
     spin(false)
     explode(false)
     dirty=true
@@ -155,7 +161,8 @@ export async function setup(select){
   function annotate(){
     // Sort by projected position to keep labels separated while orbiting.
     const items=parts.filter(p=>!p.tag.hidden).map(p=>{
-      const [x,y]=project(p.pos.clone().add(p.mesh.position))
+      const anchor=p.id==='rows'&&phase>3?vec([-64,-61,-1]):p.pos
+      const [x,y]=project(anchor.clone().add(p.mesh.position))
       return {p,x,y}
     }).sort((a,b)=>a.x-b.x)
     const compact=w<600, gap=Math.min(compact?48:68,(h-172)/3)
@@ -192,7 +199,8 @@ export async function setup(select){
   }
   function render(time){
     requestAnimationFrame(render)
-    const dt=Math.min(.05,(time-previous)/1000)
+    const elapsed=Math.min(.25,(time-previous)/1000)
+    const dt=Math.min(.05,elapsed)
     previous=time
     if(!w||!h||!parts)return
     if(auto){azimuth+=dt*.31;dirty=true}
@@ -202,7 +210,7 @@ export async function setup(select){
       dirty=true
     }
     if(updateFlow&&phase!==step){
-      phase+=Math.sign(step-phase)*Math.min(Math.abs(step-phase),dt*.85)
+      phase+=Math.sign(step-phase)*Math.min(Math.abs(step-phase),elapsed*(step>=4 ? .56 : .85))
       updateFlow(phase,parts)
       dirty=true
     }

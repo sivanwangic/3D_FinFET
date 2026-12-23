@@ -14,34 +14,46 @@ for(const c of categories){
   b.onclick=()=>openLesson(item)
   $('nav').append(b)
 }
+const lastStep=()=>lesson?.steps?.length-1
 function stopTour(){
   clearInterval(timer)
   timer=0
-  $('#play').textContent=step===3?'重新播放':'自动播放'
+  $('#play').textContent=step===lastStep()?'重新播放':'自动播放'
 }
 function showStep(index){
   step=index
   stage?.setStep(step)
-  const [name,title,count,body,tip]=lesson.steps[index]
+  const [name,title,count,body,tip,link,source]=lesson.steps[index]
+  const hash='#prflow'+(index?'/'+name.toLowerCase():'')
+  if(location.hash!==hash)history.replaceState(null,'',hash)
   Array.from($('#steps').children).forEach((b,i)=>b.setAttribute('aria-pressed',i===index))
-  $('#play').textContent=timer?'暂停播放':index===3?'重新播放':'自动播放'
+  $('#play').textContent=timer?'暂停播放':index===lastStep()?'重新播放':'自动播放'
   active=lesson.parts.filter(p=>(p.from||0)<=step).at(-1).id
   tab(false)
   stage?.setSelected(null)
   $('article').innerHTML=`<h3>${name===title?'':name+' · '}${title}</h3><div class="stage-count">${count}</div>
     <p>${body}</p><div class="lab"><div class="hint">${icon('bulb')}观察要点</div><p>${tip}</p>
-    <button>${index===3?'回到起点':'下一步 · '+lesson.steps[index+1][0]}</button></div>
+    ${index>=4?'<button id="compare" aria-pressed="false">对比填充前</button>':''}
+    <button id="next">${index===lastStep()?'回到起点':'下一步 · '+lesson.steps[index+1][0]}</button></div>
     <p>本演示采用预设坐标和代表性连接，未运行真实布局布线或时序分析。</p>
-    <a href="${lesson.ref}" target="_blank" rel="noopener noreferrer">${lesson.source}</a>`
-  $('.lab button').onclick=()=>{stopTour();showStep((index+1)%4)}
+    <a href="${link||lesson.ref}" target="_blank" rel="noopener noreferrer">${source||lesson.source}</a>`
+  if($('#compare'))$('#compare').onclick=e=>{
+    stopTour()
+    const before=e.currentTarget.getAttribute('aria-pressed')==='false'
+    e.currentTarget.setAttribute('aria-pressed',before)
+    e.currentTarget.textContent=before?'恢复填充后':'对比填充前'
+    stage?.setStep(before?step-1:step,true)
+  }
+  $('#next').onclick=()=>{stopTour();showStep((index+1)%lesson.steps.length)}
 }
 $('#play').onclick=()=>{
   if(timer){stopTour();return}
-  if(step===3)showStep(0)
+  if(step===lastStep())showStep(0)
+  else if($('#compare')?.getAttribute('aria-pressed')==='true')showStep(step)
   $('#play').textContent='暂停播放'
   timer=setInterval(()=>{
     showStep(step+1)
-    if(step===3)stopTour()
+    if(step===lastStep())stopTour()
   },4300)
 }
 function openLesson(item){
@@ -49,7 +61,7 @@ function openLesson(item){
   step=0
   lesson=item
   document.title=item.name+' '+item.title+' · 芯图谱'
-  if(location.hash!=='#'+item.id)location.hash=item.id
+  if(current()!==item||!location.hash)location.hash=item.id
   Array.from($('nav').children).forEach((el,i)=>el.setAttribute('aria-pressed',categories[i]===item.category))
   $('h1').innerHTML='<strong>'+item.name+'</strong>'+item.title
   const siblings=lessons.filter(l=>l.category===item.category)
@@ -67,7 +79,7 @@ function openLesson(item){
   if(item.steps){
     $('#steps').innerHTML=item.steps.map(([name,title])=>`<button><span>${name}</span><small>${title}</small></button>`).join('')
     Array.from($('#steps').children).forEach((b,i)=>b.onclick=()=>{stopTour();showStep(i)})
-    showStep(0)
+    showStep(Math.max(0,item.steps.findIndex(([name])=>name.toLowerCase()===location.hash.split('/')[1])))
     return
   }
   $('article').innerHTML=`<h3>${item.intro}</h3><p>${item.body}</p><div class="lab"><p></p><button></button></div><h3>${item.more}</h3><p>${item.detail}</p><p>${item.note}</p><a target="_blank" rel="noopener noreferrer" href="${item.ref}">${item.source}</a>`
@@ -90,6 +102,7 @@ function tab(isParts){
 function select(id){
   stopTour()
   if(lesson.steps&&id&&lesson.parts.find(p=>p.id===id).from>step)return
+  if($('#compare')?.getAttribute('aria-pressed')==='true')$('#compare').click()
   tab(true)
   active=id
   stage?.setSelected(id)
@@ -144,8 +157,11 @@ document.addEventListener('keydown',e=>{
     $('#view').setAttribute('aria-expanded',false)
   }
 })
-const current=()=>lessons.find(l=>'#'+l.id===location.hash)||lessons[0]
-window.onhashchange=()=>{if(lesson!==current())openLesson(current())}
+const current=()=>lessons.find(l=>'#'+l.id===location.hash.split('/')[0])||lessons[0]
+window.onhashchange=()=>{
+  const next=current()
+  if(lesson!==next||next.steps&&next.steps[step][0].toLowerCase()!==(location.hash.split('/')[1]||'起点'))openLesson(next)
+}
 openLesson(current())
 setup(select).then(controller=>{
   stage=controller

@@ -123,3 +123,11 @@ dialog small{display:block;color:var(--sub)}
 #steps button span{font-size:14px}
 }
 #viewer:fullscreen,#viewer.expanded{height:100dvh!important;min-height:0!important}
+#compare{margin-bottom:8px;background:var(--paper);border:1px solid var(--line);color:var(--blue)}
+#compare:hover,#compare[aria-pressed=true]{border-color:var(--blue);background:var(--soft)}
+@media(max-width:1180px){#steps button small{display:none}}
+@media(max-width:620px){
+  #steps{display:grid;grid-template-columns:repeat(3,1fr);gap:2px}
+  #steps button{padding-block:5px}
+  #play{min-width:68px}
+}

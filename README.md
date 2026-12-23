@@ -6,7 +6,9 @@
 - **金属层与通孔互连** 展示两条 M1 走线与 M2 交叉的情形。切换到俯视图，再旋转到正视图，检查哪一处交叉有通孔。
 - **标准单元**（`#stdcell`）展示 INV_X1 的单元边界、电源轨、输入输出引脚及布线阻挡。切换外部接线可检查 Via 1 接入。
 - **小型芯片**（`#chip`）展示外围焊盘、SRAM、逻辑阵列和电源网络。可隐藏电源网格观察核心区。
-- **PR Flow**（`#prflow`）可点选或播放初始位置、Place、CTS、Route 四个状态。铜黄色线表示时钟分配，红线表示两条示例数据路径。流程讲解参考 [OpenROAD 教程](https://openroad-flow-scripts.readthedocs.io/en/latest/tutorials/FlowTutorial.html)，实际演示由预设坐标与连接驱动。
+- **PR Flow**（`#prflow`）可点选或播放初始位置、Place、CTS、Route、Filler、Dummy 六个状态。铜黄色线表示时钟分配，红线表示两条示例数据路径。流程讲解参考 [OpenROAD 教程](https://openroad-flow-scripts.readthedocs.io/en/latest/tutorials/FlowTutorial.html)，实际演示由预设坐标与连接驱动。
+
+可通过 `#prflow/filler` 与 `#prflow/dummy` 直接打开两种填充演示。选择「对比填充前」可在同一视角移除该步新增的几何。蓝色 Filler 填补布局行空位，黄绿色 Dummy 是浮空金属片。示例把两步放在 Route 之后，实际项目按工艺和工具流程安排。参考 [OpenROAD 行内填充](https://openroad.readthedocs.io/en/latest/main/openroad/dpl/README.html#filler-placement) 与 [金属密度填充](https://openroad.readthedocs.io/en/latest/main/openroad/fin/README.html)。
 
 模型仅用于讲解几何关系和定性原理。示意尺寸不对应具体工艺，动画未进行电学仿真。教学参考包括 [Intel 三栅晶体管技术介绍](https://download.intel.com/newsroom/kits/22nm/pdfs/22nm-Details_Presentation.pdf) 和 [SKY130 互连规则示例](https://skywater-pdk.readthedocs.io/en/main/rules/summary.html)。
 

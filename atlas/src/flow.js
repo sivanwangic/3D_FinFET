@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {packRows,metalFill} from './fill.js'
 
 // The GLB stores the legal positions. Animate whole cells using their grid centers.
 function displacement(x,y){
@@ -24,8 +25,8 @@ export function addFlow(group,meshes){
       mesh.geometry.computeBoundingBox()
     }
   })
-  const traces=[]
-  for(const id of ['clock','data']){
+  const traces=[],wires=[]
+  for(const id of ['clock','data','filler','dummy']){
     meshes[id]=new T.Group()
     group.add(meshes[id])
   }
@@ -35,6 +36,8 @@ export function addFlow(group,meshes){
     for(let i=1;i<points.length;i++){
       const [x,y,z]=points[i-1]
       const [u,v,w]=points[i]
+      const r=size/2
+      wires.push([Math.min(x,u)-r,Math.max(x,u)+r,Math.min(y,v)-r,Math.max(y,v)+r])
       const a=new T.Vector3(x,z,-y),delta=new T.Vector3(u-x,w-z,y-v)
       const m=new T.Mesh(block,new T.MeshStandardMaterial({roughness:.42}))
       m.castShadow=true
@@ -63,6 +66,24 @@ export function addFlow(group,meshes){
     wire('data',[[-10,b,6],[-10,b,10],[10,b,10],[10,b,6]],2.4,2.6)
     wire('data',[[22,b,6],[22,b,10],[30,b,10],[30,b,14],[30,a,14],[30,a,10],[40,a,10],[40,a,6]],2.6,3)
   }
+  function fill(id,boxes,start){
+    const material=new T.MeshStandardMaterial({roughness:.5})
+    for(const [i,box] of boxes.entries()){
+      const {x,y,z,w,h,d,sites}=box
+      const m=new T.Mesh(block,material)
+      m.userData.sites=sites
+      m.castShadow=m.receiveShadow=true
+      meshes[id].add(m)
+      m.position.set(x,z,-y)
+      traces.push(t=>{
+        const f=T.MathUtils.smoothstep(t-start-.8*i/boxes.length,0,.2)
+        m.visible=f>0
+        m.scale.set(w*f,d*f,h*f)
+      })
+    }
+  }
+  fill('filler',packRows(meshes),3)
+  fill('dummy',metalFill(wires),4)
   return (t,parts)=>{
     const f=Math.max(0,1-t)
     moves.forEach(move=>move(f))

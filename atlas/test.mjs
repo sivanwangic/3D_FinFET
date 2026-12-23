@@ -74,16 +74,27 @@ try{
   await topic('PR Flow')
   await capture('initial')
   assert.equal(await tags(),3)
-  for(const [i,name,n] of [[1,'Place',3],[2,'CTS',5],[3,'Route',6]]){
-    await page.click('.lab button')
+  for(const [i,name,n] of [[1,'Place',3],[2,'CTS',5],[3,'Route',6],[4,'Filler',7],[5,'Dummy',8]]){
+    await page.click('#next')
     await page.waitForFunction(n=>document.querySelectorAll('#tags button:not([hidden])').length===n,n)
     await page.waitForTimeout(1500)
     await capture(name)
     assert.match(await page.innerText('article h3'),new RegExp(name))
+    if(i>=4){
+      assert.ok(page.url().endsWith('#prflow/'+name.toLowerCase()))
+      for(const count of [n-1,n]){
+        await page.click('#compare')
+        await page.waitForFunction(k=>document.querySelectorAll('#tags button:not([hidden])').length===k,count)
+      }
+    }
     await page.click('#structure')
     assert.equal(await page.locator('.part').count(),n)
     await page.click('#principle')
   }
+  await page.click('#steps button:nth-child(5)')
+  await page.click('#play')
+  await page.waitForFunction(()=>document.querySelector('article h3').textContent.includes('Dummy'))
+  assert.equal(await page.innerText('#play'),'重新播放')
   await page.click('#play')
   await page.waitForFunction(()=>document.querySelector('article h3').textContent.includes('Place'))
   await page.click('#play')
